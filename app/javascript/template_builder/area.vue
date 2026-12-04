@@ -70,7 +70,7 @@
         @keydown.enter.prevent="onNameEnter"
         @focus="onNameFocus"
         @blur="onNameBlur"
-      >{{ optionIndexText }} {{ (defaultField ? (defaultField.title || field.title || field.name) : field.name) || defaultName }}</span>
+      >{{ optionIndexText }} {{ fieldPlaceholderName }}</span>
       <div
         v-if="isSettingsFocus || (isValueInput && field.type !== 'heading') || (isNameFocus && !['checkbox', 'phone'].includes(field.type))"
         class="flex items-center ml-1.5"
@@ -160,26 +160,26 @@
     </div>
     <div
       ref="touchValueTarget"
-      class="flex h-full w-full field-area"
+      class="flex h-full w-full overflow-hidden field-area"
       dir="auto"
-      :class="[isValueInput ? 'bg-opacity-50' : 'bg-opacity-80', field.type === 'heading' ? 'bg-gray-50' : bgColors[submitterIndex % bgColors.length], isDefaultValuePresent || isValueInput || (withFieldPlaceholder && field.areas) ? fontClasses : 'justify-center items-center', fieldHighlightClasses]"
+      :class="[isValueInput ? 'bg-opacity-50' : 'bg-opacity-80', field.type === 'heading' ? 'bg-gray-50' : bgColors[submitterIndex % bgColors.length], isDefaultValuePresent || isValueInput || showFieldPlaceholder ? fontClasses : 'justify-center items-center', fieldHighlightClasses]"
       :style="fieldHighlightStyles"
       @click="focusValueInput"
     >
       <span
         v-if="field"
         class="flex justify-center items-center space-x-1"
-        :class="{ 'w-full': ['cells', 'checkbox'].includes(field.type), 'h-full': !isValueInput && !isDefaultValuePresent }"
+        :class="{ 'w-full': ['cells', 'checkbox'].includes(field.type), 'h-full': !isValueInput && !isDefaultValuePresent, 'max-w-full min-w-0': isShowingFieldPlaceholder }"
       >
         <div
-          v-if="isDefaultValuePresent || isValueInput || (withFieldPlaceholder && field.areas && field.type !== 'checkbox')"
-          :class="{ 'w-full h-full': ['cells', 'checkbox'].includes(field.type), 'text-[1.6vw] lg:text-base': !textOverflowChars, 'text-[1.0vw] lg:text-xs': textOverflowChars }"
+          v-if="isDefaultValuePresent || isValueInput || showFieldPlaceholder"
+          :class="{ 'w-full h-full': ['cells', 'checkbox'].includes(field.type), 'max-w-full min-w-0': isShowingFieldPlaceholder, 'text-[1.6vw] lg:text-base': !textOverflowChars, 'text-[1.0vw] lg:text-xs': textOverflowChars }"
         >
           <div
             ref="textContainer"
             class="flex items-center px-0.5"
             :style="{ color: field.preferences?.color }"
-            :class="{ 'w-full h-full': ['cells', 'checkbox'].includes(field.type) }"
+            :class="{ 'w-full h-full': ['cells', 'checkbox'].includes(field.type), 'max-w-full min-w-0': isShowingFieldPlaceholder }"
           >
             <IconCheck
               v-if="field.type == 'checkbox'"
@@ -209,12 +209,16 @@
               </div>
             </div>
             <span
+              v-else-if="isShowingFieldPlaceholder"
+              class="block truncate text-gray-700 text-[1.2vw] lg:text-xs leading-tight"
+            >{{ fieldPlaceholderName }}</span>
+            <span
               v-else
               ref="defaultValue"
               :contenteditable="isValueInput"
               class="whitespace-pre-wrap outline-none empty:before:content-[attr(placeholder)] before:text-gray-400"
               :class="{ 'cursor-text': isValueInput }"
-              :placeholder="withFieldPlaceholder && !isValueInput ? defaultField?.title || field.title || field.name || defaultName : t('type_value')"
+              :placeholder="t('type_value')"
               @blur="onDefaultValueBlur"
               @paste.prevent="onPaste"
               @keydown.enter="onDefaultValueEnter"
@@ -233,6 +237,7 @@
     <div
       v-if="!isValueInput"
       ref="touchTarget"
+      :title="isShowingFieldPlaceholder ? fieldPlaceholderName : null"
       class="absolute top-0 bottom-0 right-0 left-0"
       :class="isDragged ? 'cursor-grab' : 'cursor-pointer'"
       @dblclick="maybeToggleDefaultValue"
@@ -405,6 +410,15 @@ export default {
     },
     isValueInput () {
       return (this.field.type === 'heading' && this.isHeadingSelected) || this.isContenteditable || (this.inputMode && ['text', 'number', 'date'].includes(this.field.type))
+    },
+    showFieldPlaceholder () {
+      return this.withFieldPlaceholder && Boolean(this.field?.areas) && this.field.type !== 'checkbox' && !this.area?.option_uuid
+    },
+    isShowingFieldPlaceholder () {
+      return this.showFieldPlaceholder && !this.isValueInput && !this.isDefaultValuePresent
+    },
+    fieldPlaceholderName () {
+      return (this.defaultField ? (this.defaultField.title || this.field.title || this.field.name) : this.field.name) || this.defaultName
     },
     modalContainerEl () {
       return this.$el.getRootNode().querySelector('#docuseal_modal_container')
