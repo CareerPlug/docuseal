@@ -433,5 +433,42 @@ RSpec.describe 'Template Builder' do
         expect(default_value_container).to have_no_css(':scope > div[title]')
       end
     end
+
+    it 'scales and clips field name placeholders cleanly on mobile and wide viewports' do
+      original_size = page.current_window.size
+      visit edit_template_path(template)
+
+      expect(page).to have_css('#pages_container .field-area', text: 'First Name')
+
+      {
+        [375, 812] => '4.5px',
+        [1920, 1080] => '12px'
+      }.each do |(width, height), expected_font_size|
+        page.current_window.resize_to(width, height)
+
+        metrics = page.evaluate_script(<<~JS)
+          (() => {
+            const container = document.querySelector("#pages_container .field-area-container[style*='top: 40%; left: 10%']");
+            const area = container.querySelector('.field-area');
+            const label = area.querySelector('span.truncate');
+            const areaRect = area.getBoundingClientRect();
+            const labelRect = label.getBoundingClientRect();
+            return {
+              fontSize: window.getComputedStyle(label).fontSize,
+              truncated: label.scrollWidth > label.clientWidth,
+              withinBounds: labelRect.right <= areaRect.right + 0.5 && labelRect.bottom <= areaRect.bottom + 0.5
+            };
+          })()
+        JS
+
+        expect(metrics).to eq(
+          'fontSize' => expected_font_size,
+          'truncated' => true,
+          'withinBounds' => true
+        )
+      end
+    ensure
+      page.current_window.resize_to(*original_size) if original_size
+    end
   end
 end
