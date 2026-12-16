@@ -64,8 +64,32 @@
       </span>
     </button>
   </Teleport>
+  <div
+    v-if="!isFormVisible && isMobile && !alwaysMinimize"
+    class="mobile-form-footer"
+  >
+    <button
+      id="expand_form_button"
+      class="base-button w-full flex justify-center"
+      @click.prevent="[isFormVisible = true, scrollIntoField(currentField)]"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 640 640"
+        width="20"
+        height="20"
+        aria-hidden="true"
+      >
+        <path
+          fill="currentColor"
+          d="M71.1 209C61.7 199.6 61.7 184.4 71.1 175.1L191.1 55C200.5 45.6 215.7 45.6 225 55C234.3 64.4 234.4 79.6 225 88.9L146 168L388 168C491.8 168 576 252.2 576 356C576 459.8 491.8 544 388 544L152 544L149.5 543.9C137.5 542.6 128 532.4 128 520C128 507.6 137.4 497.4 149.5 496.1L152 496L388 496C465.3 496 528 433.3 528 356C528 278.7 465.3 216 388 216L145.9 216L224.9 295L226.6 296.8C234.3 306.2 233.7 320.1 224.9 328.9C216.1 337.7 202.2 338.2 192.8 330.6L191 328.9L71 208.9z"
+        />
+      </svg>
+      {{ t('back_to_form') }}
+    </button>
+  </div>
   <button
-    v-if="!isFormVisible"
+    v-else-if="!isFormVisible"
     id="expand_form_button"
     class="btn btn-neutral flex text-white absolute bottom-12 w-full mb-3 expand-form-button"
     style="width: 96%; margin-left: 2%"
@@ -86,18 +110,6 @@
     </template>
     <IconArrowsDiagonal
       class="absolute right-0 mr-4"
-      :width="20"
-      :height="20"
-    />
-  </button>
-  <button
-    v-if="!isFormVisible && !isCompleted && isMobile"
-    id="expand_form_button_x"
-    class="btn btn-neutral flex text-white fixed top-4 right-4 z-40"
-    :title="t('preview')"
-    @click.prevent="isFormVisible = true"
-  >
-    <IconX
       :width="20"
       :height="20"
     />
@@ -521,28 +533,45 @@
         </div>
         <div
           v-if="(currentField.type !== 'payment' && currentField.type !== 'verification') || submittedValues[currentField.uuid]"
-          :class="currentField.type === 'signature' ? 'mt-2' : 'mt-4 md:mt-6'"
+          :class="isMobile ? 'mobile-form-footer' : (currentField.type === 'signature' ? 'mt-2' : 'mt-4 md:mt-6')"
         >
-          <button
-            id="submit_form_button"
-            ref="submitButton"
-            type="submit"
-            class="base-button w-full flex justify-center submit-form-button"
-            :disabled="isButtonDisabled"
-          >
-            <span class="flex">
-              <IconInnerShadowTop
-                v-if="isSubmitting"
-                class="mr-1 animate-spin"
-              />
-              <span>
-                {{ submitButtonText }}
-              </span><span
-                v-if="isSubmitting"
-                class="w-6 flex justify-start mr-1"
-              ><span>...</span></span>
-            </span>
-          </button>
+          <div class="flex gap-2">
+            <button
+              v-if="isMobile && currentStep > 0"
+              id="previous_step_button"
+              type="button"
+              class="btn btn-outline bg-white text-base"
+              @click.prevent="[saveStep(), goToStep(currentStep - 1, true)]"
+            >
+              {{ t('previous') }}
+            </button>
+            <button
+              id="submit_form_button"
+              ref="submitButton"
+              type="submit"
+              class="base-button flex-1 flex justify-center submit-form-button"
+              :disabled="isButtonDisabled"
+            >
+              <span class="flex items-center">
+                <IconInnerShadowTop
+                  v-if="isSubmitting"
+                  class="mr-1 animate-spin"
+                />
+                <span>
+                  {{ submitButtonText }}
+                </span><span
+                  v-if="isSubmitting"
+                  class="w-6 flex justify-start mr-1"
+                ><span>...</span></span>
+                <IconArrowRight
+                  v-if="isMobile && !isSubmitting && !alwaysMinimize && stepFields.length !== currentStep + 1"
+                  class="ml-1"
+                  :width="20"
+                  :height="20"
+                />
+              </span>
+            </button>
+          </div>
           <div
             v-if="showFillAllRequiredFields"
             class="text-center mt-1"
@@ -576,7 +605,7 @@
         :submitter-slug="submitterSlug"
       />
       <div
-        v-if="stepFields.length < 80"
+        v-if="stepFields.length < 80 && !isMobile"
         class="flex justify-center mt-3 sm:mt-4 mb-0 sm:mb-1"
       >
         <div class="flex items-center flex-wrap steps-progress">
@@ -615,7 +644,7 @@ import DateStep from './date_step'
 import MarkdownContent from './markdown_content'
 import InviteForm from './invite_form'
 import FormCompleted from './completed'
-import { IconInnerShadowTop, IconArrowsDiagonal, IconWritingSign, IconArrowsDiagonalMinimize2, IconX, IconEye } from '@tabler/icons-vue'
+import { IconInnerShadowTop, IconArrowsDiagonal, IconWritingSign, IconArrowsDiagonalMinimize2, IconEye, IconArrowRight } from '@tabler/icons-vue'
 import AppearsOn from './appears_on'
 import i18n from './i18n'
 
@@ -664,7 +693,7 @@ export default {
     MarkdownContent,
     PaymentStep,
     IconArrowsDiagonalMinimize2,
-    IconX,
+    IconArrowRight,
     IconEye,
     FormCompleted
   },
