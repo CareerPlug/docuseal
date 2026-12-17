@@ -693,11 +693,14 @@ RSpec.describe 'Signing Form' do
     it 'returns to the previous step from the footer' do
       find('#steps_form input[type="text"]').fill_in(with: 'Adam')
       click_button 'next'
+      find('#steps_form input[type="number"]').fill_in(with: '42')
 
       within('.mobile-form-footer') { click_button 'Previous' }
 
       expect(find('#steps_form input[type="text"]').value).to eq('Adam')
       expect(page).not_to have_button('Previous')
+      Timeout.timeout(5) { sleep 0.1 while field_value(submitter.reload, 'House number').blank? }
+      expect(field_value(submitter, 'House number').to_s).to eq('42')
     end
 
     it 'shows Back to form in the document view' do

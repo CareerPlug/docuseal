@@ -65,7 +65,7 @@
     </button>
   </Teleport>
   <div
-    v-if="!isFormVisible && isMobile && !alwaysMinimize"
+    v-if="!isFormVisible && isMobile && isShowContinue && !alwaysMinimize"
     class="mobile-form-footer"
   >
     <button
@@ -73,18 +73,10 @@
       class="base-button w-full flex justify-center"
       @click.prevent="[isFormVisible = true, scrollIntoField(currentField)]"
     >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 640 640"
-        width="20"
-        height="20"
-        aria-hidden="true"
-      >
-        <path
-          fill="currentColor"
-          d="M71.1 209C61.7 199.6 61.7 184.4 71.1 175.1L191.1 55C200.5 45.6 215.7 45.6 225 55C234.3 64.4 234.4 79.6 225 88.9L146 168L388 168C491.8 168 576 252.2 576 356C576 459.8 491.8 544 388 544L152 544L149.5 543.9C137.5 542.6 128 532.4 128 520C128 507.6 137.4 497.4 149.5 496.1L152 496L388 496C465.3 496 528 433.3 528 356C528 278.7 465.3 216 388 216L145.9 216L224.9 295L226.6 296.8C234.3 306.2 233.7 320.1 224.9 328.9C216.1 337.7 202.2 338.2 192.8 330.6L191 328.9L71 208.9z"
-        />
-      </svg>
+      <IconArrowBackUp
+        :width="20"
+        :height="20"
+      />
       {{ t('back_to_form') }}
     </button>
   </div>
@@ -540,6 +532,7 @@
               v-if="isMobile && currentStep > 0"
               id="previous_step_button"
               type="button"
+              :disabled="isSubmitting"
               class="btn btn-outline bg-white text-base"
               @click.prevent="[saveStep(), goToStep(currentStep - 1, true)]"
             >
@@ -644,7 +637,7 @@ import DateStep from './date_step'
 import MarkdownContent from './markdown_content'
 import InviteForm from './invite_form'
 import FormCompleted from './completed'
-import { IconInnerShadowTop, IconArrowsDiagonal, IconWritingSign, IconArrowsDiagonalMinimize2, IconEye, IconArrowRight } from '@tabler/icons-vue'
+import { IconInnerShadowTop, IconArrowsDiagonal, IconWritingSign, IconArrowsDiagonalMinimize2, IconEye, IconArrowRight, IconArrowBackUp } from '@tabler/icons-vue'
 import AppearsOn from './appears_on'
 import i18n from './i18n'
 
@@ -694,6 +687,7 @@ export default {
     PaymentStep,
     IconArrowsDiagonalMinimize2,
     IconArrowRight,
+    IconArrowBackUp,
     IconEye,
     FormCompleted
   },
