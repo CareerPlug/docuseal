@@ -667,6 +667,52 @@ RSpec.describe 'Signing Form' do
     end
   end
 
+  context 'when the form is opened on a mobile device' do
+    let(:template) { create(:template, account:, author:, only_field_types: %w[text number]) }
+    let(:submission) { create(:submission, template:) }
+    let(:submitter) do
+      create(:submitter, submission:, uuid: template.submitters.first['uuid'], account:)
+    end
+
+    before do
+      page.driver.headers = {
+        'User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 ' \
+                        '(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+      }
+      visit submit_form_path(slug: submitter.slug)
+    end
+
+    it 'shows Next without Previous or step dots on the first step' do
+      within('.mobile-form-footer') do
+        expect(page).to have_button('next')
+        expect(page).not_to have_button('Previous')
+      end
+      expect(page).not_to have_css('.steps-progress')
+    end
+
+    it 'returns to the previous step from the footer' do
+      find('#steps_form input[type="text"]').fill_in(with: 'Adam')
+      click_button 'next'
+      find('#steps_form input[type="number"]').fill_in(with: '42')
+
+      within('.mobile-form-footer') { click_button 'Previous' }
+
+      expect(find('#steps_form input[type="text"]').value).to eq('Adam')
+      expect(page).not_to have_button('Previous')
+      Timeout.timeout(5) { sleep 0.1 while field_value(submitter.reload, 'House number').blank? }
+      expect(field_value(submitter, 'House number').to_s).to eq('42')
+    end
+
+    it 'shows Back to form in the document view' do
+      find('#close_form_button').click
+
+      expect(page).not_to have_css('#form_container', visible: true)
+      within('.mobile-form-footer') { click_button 'Back to form' }
+
+      expect(page).to have_css('#form_container', visible: true)
+    end
+  end
+
   it 'sends completed email' do
     template = create(:template, account:, author:, only_field_types: %w[text signature])
     submission = create(:submission, template:)
